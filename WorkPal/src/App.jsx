@@ -6,7 +6,7 @@ import ProjectCard from "./Components/ProjectCard/ProjectCard";
 function App() {
   return (
     <div className="app">
-      <ProjectCard />
+      <AppRoutes />
     </div>
   );
 }
