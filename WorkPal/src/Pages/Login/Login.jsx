@@ -33,7 +33,7 @@ export default function Login() {
 
     if (response.success) {
       login(response.user);
-      navigate("/home");
+      navigate(response.user.role === "profesor" ? "/profesores" : "/home", { replace: true });
     } else {
       setErrorMessage(response.message);
     }
@@ -94,6 +94,7 @@ export default function Login() {
             <button
               type="submit"
               className="login-button"
+              disabled={loading}
             >
               Iniciar Sesión
             </button>

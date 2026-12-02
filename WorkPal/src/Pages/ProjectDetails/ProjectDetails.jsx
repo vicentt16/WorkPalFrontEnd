@@ -1,11 +1,14 @@
+import { apiError, mediaUrl } from "../../Services/api";
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import Navbar from "../../Components/Navbar/Navbar";
 import { 
   getProjectById, 
   applyToProject, 
   getProjectCollaborators, 
-  getTasks, 
+  getTasks,
+  getSubscribedProjects,
+  subscribeToProject,
   createProjectTask, 
   updateTaskStatus,
   leaveProject 
@@ -15,6 +18,10 @@ import "./ProjectDetails.css";
 
 export default function ProjectDetails() {
   const { id } = useParams();
+  return <ProjectProfile key={id} id={id} />;
+}
+
+function ProjectProfile({ id }) {
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -22,8 +29,17 @@ export default function ProjectDetails() {
   const [collaborators, setCollaborators] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isColab, setIsColab] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [subscribed, setSubscribed] = useState(false);
+  const [subscribing, setSubscribing] = useState(false);
+  const [error, setError] = useState("");
+  const [taskError, setTaskError] = useState("");
+  const { state } = useLocation();
+  const isProfessor = user.role === "profesor";
+  const backPath = isProfessor
+    ? state?.from === "/profesores/proyectos" ? "/profesores/proyectos" : "/profesores"
+    : "/search";
+  const isAdmin = !isProfessor && Number(project?.owner_id) === Number(user.id);
+  const isColab = !isProfessor && collaborators.some((member) => Number(member.alumno_id) === Number(user.id));
 
   // Task creation state
   const [showTaskForm, setShowTaskForm] = useState(false);
@@ -35,46 +51,72 @@ export default function ProjectDetails() {
   });
 
   useEffect(() => {
-    fetchProjectData();
-  }, [id, user]);
-
-  const fetchProjectData = async () => {
-    setLoading(true);
-    const projData = await getProjectById(id);
-    if (projData) {
-      setProject(projData);
-      
-      const admin = user && projData.owner_id && Number(projData.owner_id) === Number(user.id);
-      setIsAdmin(!!admin);
-
-      // Always fetch collaborators to show the team
+    let active = true;
+    async function load() {
       try {
-        const [colabs, projectTasks] = await Promise.all([
-          getProjectCollaborators(id),
-          getTasks(id)
+        const [details, members, subscriptions] = await Promise.all([
+          getProjectById(id, true),
+          getProjectCollaborators(id, true),
+          isProfessor ? getSubscribedProjects() : [],
         ]);
-        
-        setCollaborators(colabs || []);
-        setTasks(projectTasks || []);
-        
-        const colab = user && colabs && colabs.some(c => c.alumno_id && Number(c.alumno_id) === Number(user.id));
-        setIsColab(!!colab);
-      } catch (err) {
-        console.error("Error fetching project sub-data:", err);
+        if (!active) return;
+        const viewing = subscriptions.some((item) => item.id === details.id);
+        setProject(details);
+        setCollaborators(members);
+        setSubscribed(viewing);
+        const participates = Number(details.owner_id) === Number(user.id) ||
+          members.some((member) => Number(member.alumno_id) === Number(user.id));
+        if (viewing || (!isProfessor && participates)) {
+          try {
+            const items = await getTasks(id);
+            if (active) setTasks(items);
+          } catch (requestError) {
+            if (active) setTaskError(apiError(requestError, "No se pudieron cargar las tareas."));
+          }
+        }
+      } catch (requestError) {
+        if (active) setError(apiError(requestError, "No se pudo cargar el proyecto."));
+      } finally {
+        if (active) setLoading(false);
       }
     }
-    setLoading(false);
+    load();
+    return () => { active = false; };
+  }, [id, isProfessor, user.id]);
+
+  const refreshTasks = async () => {
+    setTaskError("");
+    try {
+      setTasks(await getTasks(id));
+    } catch (requestError) {
+      setTaskError(apiError(requestError, "No se pudieron cargar las tareas."));
+    }
   };
 
-  if (loading) {
-    return <div className="loading">Cargando proyecto...</div>;
-  }
+  const handleSubscribe = async () => {
+    setSubscribing(true);
+    setError("");
+    try {
+      await subscribeToProject(id);
+      setSubscribed(true);
+      await refreshTasks();
+    } catch (requestError) {
+      setError(apiError(requestError, "No se pudo completar la suscripción."));
+    } finally {
+      setSubscribing(false);
+    }
+  };
+
+  if (loading) return <div className="loading">Cargando proyecto...</div>;
 
   if (!project) {
     return (
-      <div className="project-not-found">
-        <h1>Proyecto no encontrado.</h1>
-        <button onClick={() => navigate("/search")}>Volver</button>
+      <div className="project-details-container">
+        <Navbar />
+        <div className="project-not-found">
+          <p role="alert">{error || "Proyecto no encontrado."}</p>
+          <button onClick={() => navigate(backPath)}>Volver</button>
+        </div>
       </div>
     );
   }
@@ -98,7 +140,7 @@ export default function ProjectDetails() {
       alert("Tarea creada");
       setShowTaskForm(false);
       setTaskData({ title: "", description: "", end_date: "", assigned_to: "" });
-      fetchProjectData();
+      await refreshTasks();
     } else {
       alert(res.message);
     }
@@ -114,7 +156,7 @@ export default function ProjectDetails() {
 
     const res = await updateTaskStatus(taskId, newStatus);
     if (res.success) {
-      fetchProjectData();
+      await refreshTasks();
     } else {
       alert(res.message);
     }
@@ -145,8 +187,7 @@ export default function ProjectDetails() {
 
   const getImageUrl = (path) => {
     if (!path) return "https://images.unsplash.com/photo-1498050108023-c5249f4df085";
-    if (path.startsWith("http")) return path;
-    return `http://localhost:8000${path}`;
+    return mediaUrl(path);
   };
 
   return (
@@ -154,6 +195,7 @@ export default function ProjectDetails() {
       <Navbar />
 
       <div className="project-details-content">
+        {isProfessor && <button className="add-task-btn" onClick={() => navigate(backPath)}>Volver</button>}
         {/* BANNER */}
         <div className="project-banner">
           <img
@@ -226,7 +268,7 @@ export default function ProjectDetails() {
         </div>
 
         {/* TASKS SECTION - Only if coming from Manage Projects */}
-        {(isAdmin || isColab) && (
+        {(isAdmin || isColab || subscribed) && (
           <div className="tasks-section">
             <div className="tasks-header">
               <h2>Tareas del Proyecto</h2>
@@ -280,7 +322,7 @@ export default function ProjectDetails() {
             )}
 
             <div className="tasks-list">
-              {tasks.length === 0 ? <p>No hay tareas asignadas.</p> : (
+              {taskError ? <p role="alert">{taskError}</p> : tasks.length === 0 ? <p>No hay tareas asignadas.</p> : (
                 tasks.map(task => (
                   <div key={task.id} className={`task-card status-${task.status.toLowerCase().replace(" ", "-")}`}>
                     <div className="task-info">
@@ -290,6 +332,7 @@ export default function ProjectDetails() {
                       <span className="task-meta">Vence: {new Date(task.end_date).toLocaleDateString()}</span>
                     </div>
                     <div className="task-status-control">
+                      {isProfessor ? <span>Estado: {task.status}</span> : <>
                       <label>Estado:</label>
                       <select 
                         value={task.status} 
@@ -300,6 +343,7 @@ export default function ProjectDetails() {
                           <option key={opt} value={opt}>{opt}</option>
                         ))}
                       </select>
+                      </>}
                     </div>
                   </div>
                 ))
@@ -309,7 +353,18 @@ export default function ProjectDetails() {
         )}
 
         {/* APPLY - Only if NOT from Manage Projects and not member/admin */}
-        {!isAdmin && !isColab && (
+        {isProfessor && (
+          <div className="apply-section">
+            {subscribed ? <p>Suscrito como visualizador</p> : (
+              <button className="apply-button" disabled={subscribing} onClick={handleSubscribe}>
+                {subscribing ? "Suscribiendo..." : "Suscribirse"}
+              </button>
+            )}
+            {error && <p role="alert">{error}</p>}
+          </div>
+        )}
+
+        {!isProfessor && !isAdmin && !isColab && (
           <div className="apply-section">
             <button className="apply-button" onClick={handleApply}>
               Aplicar al Proyecto

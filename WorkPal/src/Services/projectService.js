@@ -31,20 +31,25 @@ export const createProject = async (projectData) => {
 };
 
 export const getAllProjects = async () => {
-  try {
-    const response = await api.get("/proyectos/");
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching projects:", error);
-    return [];
-  }
+  const { data } = await api.get("/proyectos/");
+  return data;
 };
 
-export const getProjectById = async (projectId) => {
+export const getSubscribedProjects = async () => {
+  const { data } = await api.get("/proyectos/suscritos");
+  return data;
+};
+
+export const subscribeToProject = async (projectId) => {
+  await api.put(`/proyectos/${projectId}/suscripcion`);
+};
+
+export const getProjectById = async (projectId, throwOnError = false) => {
   try {
     const response = await api.get(`/proyectos/${projectId}`);
     return response.data;
   } catch (error) {
+    if (throwOnError) throw error;
     console.error("Error fetching project:", error);
     return null;
   }
@@ -155,15 +160,9 @@ export const getProjectTasks = async (projectId) => {
   }
 };
 
-// Re-writing getProjectTasks with correct variable name
 export const getTasks = async (projectId) => {
-  try {
-    const response = await api.get(`/proyectos/${projectId}/tareas`);
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching tasks:", error);
-    return [];
-  }
+  const { data } = await api.get(`/proyectos/${projectId}/tareas`);
+  return data;
 };
 
 export const updateTaskStatus = async (taskId, status) => {
@@ -185,11 +184,12 @@ export const getProjectApplications = async (projectId) => {
   }
 };
 
-export const getProjectCollaborators = async (projectId) => {
+export const getProjectCollaborators = async (projectId, throwOnError = false) => {
   try {
     const response = await api.get(`/proyectos/${projectId}/colaboradores`);
     return response.data;
   } catch (error) {
+    if (throwOnError) throw error;
     console.error("Error fetching collaborators:", error);
     return [];
   }

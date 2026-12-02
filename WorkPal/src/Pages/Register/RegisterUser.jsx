@@ -10,6 +10,7 @@ export default function RegisterUser() {
   const { login } = useAuth();
 
   const [formData, setFormData] = useState({
+    role: "",
     name: "",
     lastName: "",
     email: "",
@@ -25,8 +26,8 @@ export default function RegisterUser() {
   const [errorMessage, setErrorMessage] =
     useState("");
 
-  const [successMessage, setSuccessMessage] =
-    useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const isProfessor = formData.role === "profesor";
 
   const handleChange = (e) => {
     if (e.target.name === "image") {
@@ -35,7 +36,8 @@ export default function RegisterUser() {
         ...formData,
         image: file,
       });
-      setImagePreview(URL.createObjectURL(file));
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+      setImagePreview(file ? URL.createObjectURL(file) : null);
     } else {
       setFormData({
         ...formData,
@@ -49,95 +51,63 @@ export default function RegisterUser() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (
-      !formData.name ||
-      !formData.lastName ||
-      !formData.email ||
-      !formData.password ||
-      !formData.confirmPassword ||
-      !formData.career ||
-      !formData.image
-    ) {
-      setErrorMessage(
-        "Todos los campos son obligatorios, incluyendo la foto de perfil"
-      );
-
+    if (!formData.role || submitting) return;
+    if (!formData.name.trim() || !formData.lastName.trim() ||
+        !formData.email || !formData.password ||
+        (!isProfessor && (!formData.career.trim() || !formData.image))) {
+      setErrorMessage("Completa los campos obligatorios.");
       return;
     }
-
-    if (
-      formData.password !==
-      formData.confirmPassword
-    ) {
-      setErrorMessage(
-        "Las contraseñas no coinciden"
-      );
-
+    if (formData.password !== formData.confirmPassword) {
+      setErrorMessage("Las contraseñas no coinciden.");
       return;
     }
-
     if (formData.password.length < 6) {
-      setErrorMessage(
-        "La contraseña debe tener mínimo 6 caracteres"
-      );
-
+      setErrorMessage("La contraseña debe tener mínimo 6 caracteres.");
       return;
     }
 
-    const formattedSkills =
-      formData.skills
-        .split(",")
-        .map((skill) => skill.trim())
-        .filter((skill) => skill !== "");
+    setSubmitting(true);
+    setErrorMessage("");
+    let completed = false;
 
     try {
-      // 1. Register basic user
-      const regResponse = await registerUser({
-        email: formData.email,
-        password: formData.password,
-      });
-
-      if (!regResponse.success) {
-        setErrorMessage(regResponse.message);
+      const registration = await registerUser(formData);
+      if (!registration.success && (isProfessor || registration.status !== 409)) {
+        setErrorMessage(registration.message);
         return;
       }
 
-      // 2. Login to get token for profile creation
-      const loginResponse = await loginUser(formData.email, formData.password);
-      if (!loginResponse.success) {
-        setErrorMessage("Usuario creado, pero hubo un error al iniciar sesión automáticamente.");
+      const session = await loginUser(formData.email, formData.password);
+      if (!session.success) {
+        setErrorMessage(registration.success ? session.message : registration.message);
         return;
       }
 
-      // 3. Create alumno profile
-      const profileResponse = await createAlumnoProfile({
-        name: formData.name,
-        lastName: formData.lastName,
-        career: formData.career,
-        skills: formattedSkills,
-        image: formData.image,
-      });
-
-      if (!profileResponse.success) {
-        setErrorMessage("Usuario creado, pero hubo un error al crear el perfil: " + profileResponse.message);
+      let user = session.user;
+      if (user.role !== formData.role || (!registration.success && user.name)) {
+        setErrorMessage(registration.message || "El servidor no registró el rol solicitado.");
         return;
       }
 
-      // Update context with the full user + profile info
-      const fullUser = { ...loginResponse.user, ...profileResponse.profile, skills: formattedSkills };
-      login(fullUser);
+      if (!isProfessor) {
+        const profile = await createAlumnoProfile({
+          ...formData,
+          skills: formData.skills.split(",").map((skill) => skill.trim()).filter(Boolean),
+        });
+        if (!profile.success) {
+          setErrorMessage(profile.message);
+          return;
+        }
+        user = { ...user, ...profile.profile };
+      }
 
-      setSuccessMessage(
-        "¡Cuenta y perfil creados correctamente! Redirigiendo..."
-      );
-
-      setTimeout(() => {
-        navigate("/home");
-      }, 1500);
-
-    } catch (error) {
-      console.error(error);
-      setErrorMessage("Ocurrió un error inesperado durante el registro.");
+      login(user);
+      completed = true;
+      navigate(isProfessor ? "/profesores" : "/home", { replace: true });
+    } finally {
+      if (!completed) sessionStorage.removeItem("workpal_token");
+      setSubmitting(false);
     }
   };
 
@@ -160,7 +130,20 @@ export default function RegisterUser() {
             className="register-form"
             onSubmit={handleSubmit}
           >
-            {/* PHOTO UPLOAD */}
+            <fieldset className="account-role" disabled={submitting}>
+              <legend>Tipo de cuenta</legend>
+              <label>
+                <input type="radio" name="role" value="alumno" checked={formData.role === "alumno"} onChange={handleChange} />
+                Alumno
+              </label>
+              <label>
+                <input type="radio" name="role" value="profesor" checked={isProfessor} onChange={handleChange} />
+                Profesor
+              </label>
+            </fieldset>
+
+            {formData.role && <>
+            {!isProfessor && (
             <div className="photo-upload-section">
               <div className="photo-preview">
                 {imagePreview ? (
@@ -179,12 +162,14 @@ export default function RegisterUser() {
                   id="image-input"
                   type="file"
                   name="image"
-                  accept="image/*"
+                  accept="image/jpeg,image/png"
                   onChange={handleChange}
                   style={{ display: "none" }}
                 />
               </div>
             </div>
+
+            )}
 
             {/* ROW */}
             <div className="form-row">
@@ -228,6 +213,7 @@ export default function RegisterUser() {
               />
             </div>
 
+            {!isProfessor && <>
             {/* CAREER */}
             <div className="input-group">
               <label>Carrera</label>
@@ -260,6 +246,8 @@ export default function RegisterUser() {
                 comas.
               </small>
             </div>
+
+            </>}
 
             {/* PASSWORDS */}
             <div className="form-row">
@@ -299,20 +287,16 @@ export default function RegisterUser() {
               </div>
             )}
 
-            {/* SUCCESS */}
-            {successMessage && (
-              <div className="success-message">
-                {successMessage}
-              </div>
-            )}
-
             {/* BUTTON */}
             <button
               type="submit"
               className="register-button"
+              disabled={submitting}
             >
-              Crear Cuenta
+              {submitting ? "Creando cuenta..." : "Crear Cuenta"}
             </button>
+
+            </>}
 
             {/* LOGIN */}
             <div className="login-link">

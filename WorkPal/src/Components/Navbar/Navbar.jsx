@@ -10,6 +10,9 @@ export default function Navbar() {
 
   const { user, logout } = useAuth();
 
+  const isProfessor = user?.role === "profesor";
+  const home = isProfessor ? "/profesores" : "/home";
+
   const handleLogout = () => {
     logout();
 
@@ -25,56 +28,31 @@ export default function Navbar() {
       {/* LOGO */}
       <div
         className="navbar-logo-container"
-        onClick={() => navigate("/home")}
+        onClick={() => navigate(home)}
       >
         <img src={Logo1} alt="WorkPal Logo" className="navbar-logo-img" />
       </div>
 
       {/* NAV LINKS */}
       <nav className="navbar-links">
-        <button
-          className={`navbar-link ${
-            isActive("/home") ? "active" : ""
-          }`}
-          onClick={() => navigate("/home")}
-        >
-          Inicio
-        </button>
-
-        <button
-          className={`navbar-link ${
-            isActive("/search") ? "active" : ""
-          }`}
-          onClick={() => navigate("/search")}
-        >
-          Buscar Proyectos
-        </button>
-
-        <button
-          className={`navbar-link ${
-            isActive("/create-project")
-              ? "active"
-              : ""
-          }`}
-          onClick={() =>
-            navigate("/create-project")
-          }
-        >
-          Crear Proyecto
-        </button>
-
-        <button
-          className={`navbar-link ${
-            isActive("/manage-projects")
-              ? "active"
-              : ""
-          }`}
-          onClick={() =>
-            navigate("/manage-projects")
-          }
-        >
-          Proyectos
-        </button>
+        {(isProfessor ? [
+          ["/profesores", "Buscar Proyecto"],
+          ["/profesores/proyectos", "Proyectos"],
+        ] : [
+          ["/home", "Inicio"],
+          ["/search", "Buscar Proyectos"],
+          ["/create-project", "Crear Proyecto"],
+          ["/manage-projects", "Proyectos"],
+        ]).map(([path, label]) => (
+          <button
+            key={path}
+            className={`navbar-link ${isActive(path) ? "active" : ""}`}
+            aria-current={isActive(path) ? "page" : undefined}
+            onClick={() => navigate(path)}
+          >
+            {label}
+          </button>
+        ))}
       </nav>
 
       {/* USER */}

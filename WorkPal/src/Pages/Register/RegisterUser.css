@@ -234,3 +234,18 @@
     flex-direction: column;
   }
 }
+
+.account-role {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+}
+
+.account-role label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

@@ -1,3 +1,4 @@
+import { mediaUrl } from "../../Services/api";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../Components/Navbar/Navbar";
 import { useAuth } from "../../Context/useAuth";
@@ -15,8 +16,7 @@ export default function Home() {
 
   const getImageUrl = (path) => {
     if (!path) return null;
-    if (path.startsWith("http")) return path;
-    return `http://localhost:8000${path}`;
+    return mediaUrl(path);
   };
 
   return (
