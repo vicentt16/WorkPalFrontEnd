@@ -3,6 +3,8 @@ import { InstitutionalThemeContext } from "./Context/InstitutionalThemeContext";
 import AppRoutes from "./Routes/AppRoutes";
 import api from "./Services/api";
 import "./App.css";
+import ProjectDetails from "./Pages/ProjectDetails/ProjectDetails";
+import ProjectCard from "./Components/ProjectCard/ProjectCard";
 
 const themePath = "/colores-institucionales";
 
