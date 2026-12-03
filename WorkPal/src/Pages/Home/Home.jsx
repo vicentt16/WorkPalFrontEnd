@@ -1,6 +1,8 @@
+import { mediaUrl } from "../../Services/api";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../Components/Navbar/Navbar";
 import { useAuth } from "../../Context/useAuth";
+import { useInstitutionalTheme } from "../../Context/InstitutionalThemeContext";
 import "./Home.css";
 
 // Import images
@@ -12,11 +14,11 @@ import okIcon from "../../Images/okIcon.png";
 export default function Home() {
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
+  const { logoUrl } = useInstitutionalTheme();
 
   const getImageUrl = (path) => {
     if (!path) return null;
-    if (path.startsWith("http")) return path;
-    return `http://localhost:8000${path}`;
+    return mediaUrl(path);
   };
 
   return (
@@ -27,7 +29,7 @@ export default function Home() {
       <section className="hero-section">
         <div className="hero-content">
           <div className="hero-welcome-container">
-            <img src={Logo1} alt="WorkPal Logo" className="hero-welcome-logo" />
+            <img src={logoUrl || Logo1} alt="Logo de WorkPal" className="hero-welcome-logo" />
             <h1>
               Bienvenido a{" "}
               <span>WorkPal</span>

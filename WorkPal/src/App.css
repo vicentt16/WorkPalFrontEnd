@@ -1,3 +1,9 @@
+:root {
+  --color-principal-dinamico: #ffdf29;
+  --color-secundario-dinamico: #d4ae15;
+  --color-fondo-dinamico: #fffdc2;
+}
+
 * {
   margin: 0;
   padding: 0;

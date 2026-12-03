@@ -1,5 +1,7 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../Context/useAuth";
+import { useInstitutionalTheme } from "../../Context/InstitutionalThemeContext";
+import { mediaUrl } from "../../Services/api";
 import "./Navbar.css";
 import Logo1 from "../../Images/Logo1.png";
 
@@ -9,6 +11,10 @@ export default function Navbar() {
   const location = useLocation();
 
   const { user, logout } = useAuth();
+  const { logoUrl } = useInstitutionalTheme();
+
+  const isProfessor = user?.role === "profesor";
+  const home = isProfessor ? "/profesores" : "/home";
 
   const handleLogout = () => {
     logout();
@@ -25,56 +31,31 @@ export default function Navbar() {
       {/* LOGO */}
       <div
         className="navbar-logo-container"
-        onClick={() => navigate("/home")}
+        onClick={() => navigate(home)}
       >
-        <img src={Logo1} alt="WorkPal Logo" className="navbar-logo-img" />
+        <img src={logoUrl || Logo1} alt="Logo de WorkPal" className="navbar-logo-img" />
       </div>
 
       {/* NAV LINKS */}
       <nav className="navbar-links">
-        <button
-          className={`navbar-link ${
-            isActive("/home") ? "active" : ""
-          }`}
-          onClick={() => navigate("/home")}
-        >
-          Inicio
-        </button>
-
-        <button
-          className={`navbar-link ${
-            isActive("/search") ? "active" : ""
-          }`}
-          onClick={() => navigate("/search")}
-        >
-          Buscar Proyectos
-        </button>
-
-        <button
-          className={`navbar-link ${
-            isActive("/create-project")
-              ? "active"
-              : ""
-          }`}
-          onClick={() =>
-            navigate("/create-project")
-          }
-        >
-          Crear Proyecto
-        </button>
-
-        <button
-          className={`navbar-link ${
-            isActive("/manage-projects")
-              ? "active"
-              : ""
-          }`}
-          onClick={() =>
-            navigate("/manage-projects")
-          }
-        >
-          Proyectos
-        </button>
+        {(isProfessor ? [
+          ["/profesores", "Buscar Proyecto"],
+          ["/profesores/proyectos", "Proyectos"],
+        ] : [
+          ["/home", "Inicio"],
+          ["/search", "Buscar Proyectos"],
+          ["/create-project", "Crear Proyecto"],
+          ["/manage-projects", "Proyectos"],
+        ]).map(([path, label]) => (
+          <button
+            key={path}
+            className={`navbar-link ${isActive(path) ? "active" : ""}`}
+            aria-current={isActive(path) ? "page" : undefined}
+            onClick={() => navigate(path)}
+          >
+            {label}
+          </button>
+        ))}
       </nav>
 
       {/* USER */}
@@ -83,9 +64,9 @@ export default function Navbar() {
           <>
             <div className="navbar-user-info">
               <div className="navbar-user-avatar">
-                {user.name
-                  ?.charAt(0)
-                  .toUpperCase()}
+                {isProfessor && user.imagen_url
+                  ? <img src={mediaUrl(user.imagen_url)} alt="" />
+                  : user.name?.charAt(0).toUpperCase()}
               </div>
 
               <span>{user.name}</span>

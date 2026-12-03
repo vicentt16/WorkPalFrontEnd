@@ -1,17 +1,17 @@
+import { mediaUrl } from "../../Services/api";
 import { useNavigate } from "react-router-dom";
 import "./ProjectCard.css";
 
-export default function ProjectCard({ project }) {
+export default function ProjectCard({ project, from }) {
   const navigate = useNavigate();
 
   const handleViewProject = () => {
-    navigate(`/project/${project.id}`);
+    navigate(`/project/${project.id}`, { state: { from } });
   };
 
   const getImageUrl = (path) => {
     if (!path) return "https://images.unsplash.com/photo-1498050108023-c5249f4df085";
-    if (path.startsWith("http")) return path;
-    return `http://localhost:8000${path}`;
+    return mediaUrl(path);
   };
 
   return (

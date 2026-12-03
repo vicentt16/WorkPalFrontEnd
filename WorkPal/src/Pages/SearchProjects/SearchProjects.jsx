@@ -2,32 +2,33 @@ import { useEffect, useState } from "react";
 import Navbar from "../../Components/Navbar/Navbar";
 import SearchBar from "../../Components/SearchBar/SearchBar";
 import ProjectCard from "../../Components/ProjectCard/ProjectCard";
-import { getAllProjects } from "../../Services/projectService";
+import { useAuth } from "../../Context/useAuth";
+import { getAllProjects, getSubscribedProjects } from "../../Services/projectService";
 import "./SearchProjects.css";
 
-export default function SearchProjects() {
+export default function SearchProjects({ subscribedOnly = false }) {
+  const { user } = useAuth();
+  const isProfessor = user.role === "profesor";
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("Todas");
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    const fetchProjects = async () => {
-      const data = await getAllProjects();
-      setProjects(data);
-      setLoading(false);
-    };
-    fetchProjects();
-  }, []);
+    let active = true;
+    const load = subscribedOnly ? getSubscribedProjects : getAllProjects;
+    load().then(
+      (projects) => { if (active) setResult({ projects }); },
+      () => { if (active) setResult({ error: "No se pudieron cargar los proyectos." }); },
+    );
+    return () => { active = false; };
+  }, [subscribedOnly]);
 
-  const filteredProjects = projects.filter((project) => {
-    const matchesSearch =
-      project.name.toLowerCase().includes(search.toLowerCase()) ||
-      project.skill.toLowerCase().includes(search.toLowerCase());
-
-    const matchesCategory = category === "Todas" || project.category === category;
-
-    return matchesSearch && matchesCategory;
+  const query = search.trim().toLocaleLowerCase("es");
+  const filteredProjects = (result?.projects || []).filter((project) => {
+    const matchesName = project.name.toLocaleLowerCase("es").includes(query);
+    if (isProfessor) return matchesName;
+    const matchesSkill = (project.skill || "").toLocaleLowerCase("es").includes(query);
+    return (matchesName || matchesSkill) && (category === "Todas" || project.category === category);
   });
 
   return (
@@ -37,29 +38,32 @@ export default function SearchProjects() {
       <div className="search-projects-container">
         {/* HEADER */}
         <div className="search-projects-header">
-          <h1>Buscar Proyectos</h1>
-
-          <p>
-            Explora proyectos y encuentra uno en el que quieras colaborar.
-          </p>
+          <h1>{subscribedOnly ? "Proyectos" : isProfessor ? "Buscar Proyecto" : "Buscar Proyectos"}</h1>
         </div>
 
-        {/* SEARCHBAR */}
-        <SearchBar
-          search={search}
-          setSearch={setSearch}
-          category={category}
-          setCategory={setCategory}
-        />
+        {isProfessor ? (
+          !subscribedOnly && (
+            <div className="searchbar-container">
+              <input className="searchbar-input" type="search" aria-label="Nombre del proyecto"
+                placeholder="Buscar por nombre del proyecto" value={search}
+                onChange={(event) => setSearch(event.target.value)} />
+            </div>
+          )
+        ) : (
+          <SearchBar search={search} setSearch={setSearch} category={category} setCategory={setCategory} />
+        )}
 
         {/* PROJECTS */}
         <div className="projects-grid">
-          {loading ? (
+          {result?.error ? (
+            <p role="alert">{result.error}</p>
+          ) : !result ? (
             <p>Cargando proyectos...</p>
           ) : filteredProjects.length > 0 ? (
             filteredProjects.map((project) => (
               <ProjectCard
                 key={project.id}
+                from={subscribedOnly ? "/profesores/proyectos" : undefined}
                 project={{
                   ...project,
                   title: project.name || "Sin título",
@@ -73,8 +77,7 @@ export default function SearchProjects() {
             ))
           ) : (
             <div className="no-projects">
-              <h2>No se encontraron proyectos.</h2>
-              <p>Intenta cambiar los filtros de búsqueda.</p>
+              <p>{subscribedOnly ? "Todavía no estás suscrito a ningún proyecto." : "No se encontraron proyectos."}</p>
             </div>
           )}
         </div>

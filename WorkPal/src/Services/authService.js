@@ -1,11 +1,26 @@
-import api from "./api";
+import api, { apiError } from "./api";
 
 export const registerUser = async (userData) => {
   try {
-    const response = await api.post("/auth/register", {
-      username: userData.email, // Using email as username for now
+    const account = {
+      username: userData.email,
       password: userData.password,
-    });
+      role: userData.role,
+      name: userData.name,
+      last_name: userData.lastName,
+    };
+    let response;
+    if (userData.role === "profesor" && userData.image) {
+      const form = new FormData();
+      form.append("username", account.username);
+      form.append("password", account.password);
+      form.append("name", account.name);
+      form.append("last_name", account.last_name);
+      form.append("imagen", userData.image);
+      response = await api.post("/auth/register-profesor", form);
+    } else {
+      response = await api.post("/auth/register", account);
+    }
     return {
       success: true,
       user: response.data,
@@ -13,7 +28,8 @@ export const registerUser = async (userData) => {
   } catch (error) {
     return {
       success: false,
-      message: error.response?.data?.detail || "Error en el registro",
+      status: error.response?.status,
+      message: apiError(error, "Error en el registro"),
     };
   }
 };
@@ -45,13 +61,14 @@ export const createAlumnoProfile = async (profileData) => {
   } catch (error) {
     return {
       success: false,
-      message: error.response?.data?.detail || "Error al crear el perfil de alumno",
+      message: apiError(error, "Error al crear el perfil de alumno"),
     };
   }
 };
 
 export const loginUser = async (email, password) => {
   try {
+    sessionStorage.removeItem("workpal_token");
     const formData = new FormData();
     formData.append("username", email);
     formData.append("password", password);
@@ -67,31 +84,28 @@ export const loginUser = async (email, password) => {
     const meResponse = await api.get("/auth/me");
     let user = meResponse.data;
 
-    // Try to get alumno info
-    try {
-      const alumnoResponse = await api.get("/alumnos/me");
-      const alumnoData = alumnoResponse.data;
-      // Parse skills string to array
-      if (alumnoData.skills && typeof alumnoData.skills === "string") {
-        alumnoData.skills = alumnoData.skills.split(",").map(s => s.trim());
-      } else if (!alumnoData.skills) {
-        alumnoData.skills = [];
+    if (user.role !== "profesor") {
+      try {
+        const { data: alumno } = await api.get("/alumnos/me");
+        user = {
+          ...user,
+          ...alumno,
+          skills: (alumno.skills || "").split(",").map((skill) => skill.trim()).filter(Boolean),
+        };
+      } catch (error) {
+        if (error.response?.status !== 404) throw error;
       }
-      user = { ...user, ...alumnoData };
-    } catch (e) {
-      console.log("No alumno profile found yet");
     }
-
-    sessionStorage.setItem("workpal_user", JSON.stringify(user));
 
     return {
       success: true,
       user: user,
     };
   } catch (error) {
+    sessionStorage.removeItem("workpal_token");
     return {
       success: false,
-      message: error.response?.data?.detail || "Credenciales incorrectas",
+      message: apiError(error, "No se pudo iniciar sesión"),
     };
   }
 };

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Login from "../Pages/Login/Login";
 import RegisterUser from "../Pages/Register/RegisterUser";
 import Home from "../Pages/Home/Home";
@@ -25,6 +25,13 @@ export default function AppRoutes() {
           element={<RegisterUser />}
         />
 
+        <Route path="/profesores" element={
+          <ProtectedRoute role="profesor"><SearchProjects /></ProtectedRoute>
+        } />
+        <Route path="/profesores/proyectos" element={
+          <ProtectedRoute role="profesor"><SearchProjects key="subscribed" subscribedOnly /></ProtectedRoute>
+        } />
+
         {/* PRIVATE */}
         <Route
           path="/home"
@@ -47,7 +54,7 @@ export default function AppRoutes() {
         <Route
           path="/project/:id"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute role="any">
               <ProjectDetails />
             </ProtectedRoute>
           }

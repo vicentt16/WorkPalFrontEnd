@@ -1,3 +1,4 @@
+import { mediaUrl } from "../../Services/api";
 import { useEffect, useState } from "react";
 import Navbar from "../../Components/Navbar/Navbar";
 import {
@@ -18,8 +19,7 @@ function UserProfileModal({ user, onClose }) {
   if (!user) return null;
   const getImageUrl = (path) => {
     if (!path) return null;
-    if (path.startsWith("http")) return path;
-    return `http://localhost:8000${path}`;
+    return mediaUrl(path);
   };
 
   return (
@@ -82,20 +82,22 @@ export default function ManageProjects() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetchData();
+    let active = true;
+    const load = activeTab === "mis-proyectos" ? getUserProjects : getJoinedProjects;
+    load().then((data) => {
+      if (!active) return;
+      if (activeTab === "mis-proyectos") setMyProjects(data);
+      else setJoinedProjects(data);
+      setLoading(false);
+    });
+    return () => { active = false; };
   }, [activeTab]);
 
-  const fetchData = async () => {
-    setLoading(true);
-    if (activeTab === "mis-proyectos") {
-      const data = await getUserProjects();
-      setMyProjects(data);
-    } else {
-      const data = await getJoinedProjects();
-      setJoinedProjects(data);
-    }
+  const changeTab = (tab) => {
+    if (tab === activeTab) return;
     setSelectedProject(null);
-    setLoading(false);
+    setLoading(true);
+    setActiveTab(tab);
   };
 
   const handleSelectProject = async (project) => {
@@ -155,13 +157,13 @@ export default function ManageProjects() {
         <div className="tabs-container">
           <button
             className={`tab-btn ${activeTab === "mis-proyectos" ? "active" : ""}`}
-            onClick={() => setActiveTab("mis-proyectos")}
+            onClick={() => changeTab("mis-proyectos")}
           >
             Mis Proyectos
           </button>
           <button
             className={`tab-btn ${activeTab === "proyectos-unidos" ? "active" : ""}`}
-            onClick={() => setActiveTab("proyectos-unidos")}
+            onClick={() => changeTab("proyectos-unidos")}
           >
             Proyectos Unidos
           </button>
