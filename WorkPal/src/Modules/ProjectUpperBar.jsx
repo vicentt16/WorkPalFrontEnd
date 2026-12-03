@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useInstitutionalTheme } from "../Context/InstitutionalThemeContext";
 import logoWorkPal from "/src/Images/logoWorkPal.png";
 import searchIcon from "/src/Images/searchIcon.png";
 import createIcon from "/src/Images/createIcon.png";
@@ -7,14 +8,15 @@ import "./ProjectUpperBar.css";
 
 export function ProjectUpperBar() {
   const navigate = useNavigate();
+  const { logoUrl } = useInstitutionalTheme();
 
   return (
     <header className="upper-bar-header">
       <div className="upper-bar">
         {/* LOGO */}
         <img
-          src={logoWorkPal}
-          alt="WorkPal Logo"
+          src={logoUrl || logoWorkPal}
+          alt="Logo de WorkPal"
           className="logoWorkPal"
           onClick={() => navigate("/home")}
           style={{ cursor: "pointer" }}

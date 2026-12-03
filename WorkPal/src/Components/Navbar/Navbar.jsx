@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../Context/useAuth";
+import { useInstitutionalTheme } from "../../Context/InstitutionalThemeContext";
 import { mediaUrl } from "../../Services/api";
 import "./Navbar.css";
 import Logo1 from "../../Images/Logo1.png";
@@ -10,6 +11,7 @@ export default function Navbar() {
   const location = useLocation();
 
   const { user, logout } = useAuth();
+  const { logoUrl } = useInstitutionalTheme();
 
   const isProfessor = user?.role === "profesor";
   const home = isProfessor ? "/profesores" : "/home";
@@ -31,7 +33,7 @@ export default function Navbar() {
         className="navbar-logo-container"
         onClick={() => navigate(home)}
       >
-        <img src={Logo1} alt="WorkPal Logo" className="navbar-logo-img" />
+        <img src={logoUrl || Logo1} alt="Logo de WorkPal" className="navbar-logo-img" />
       </div>
 
       {/* NAV LINKS */}
