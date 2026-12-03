@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../Context/useAuth";
 import { registerUser, loginUser, createAlumnoProfile } from "../../Services/authService";
@@ -23,6 +23,12 @@ export default function RegisterUser() {
 
   const [imagePreview, setImagePreview] = useState(null);
 
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+    };
+  }, [imagePreview]);
+
   const [errorMessage, setErrorMessage] =
     useState("");
 
@@ -36,7 +42,6 @@ export default function RegisterUser() {
         ...formData,
         image: file,
       });
-      if (imagePreview) URL.revokeObjectURL(imagePreview);
       setImagePreview(file ? URL.createObjectURL(file) : null);
     } else {
       setFormData({
@@ -143,11 +148,10 @@ export default function RegisterUser() {
             </fieldset>
 
             {formData.role && <>
-            {!isProfessor && (
             <div className="photo-upload-section">
               <div className="photo-preview">
                 {imagePreview ? (
-                  <img src={imagePreview} alt="Preview" />
+                  <img src={imagePreview} alt="Vista previa de la foto de perfil" />
                 ) : (
                   <div className="photo-placeholder">
                     <span>Foto</span>
@@ -156,20 +160,19 @@ export default function RegisterUser() {
               </div>
               <div className="photo-input">
                 <label htmlFor="image-input" className="photo-label">
-                  Seleccionar Foto de Perfil*
+                  {isProfessor ? "Seleccionar foto de perfil" : "Seleccionar foto de perfil"}
                 </label>
                 <input
                   id="image-input"
                   type="file"
                   name="image"
                   accept="image/jpeg,image/png"
+                  disabled={submitting}
                   onChange={handleChange}
                   style={{ display: "none" }}
                 />
               </div>
             </div>
-
-            )}
 
             {/* ROW */}
             <div className="form-row">

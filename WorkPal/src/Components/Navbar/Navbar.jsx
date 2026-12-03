@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../Context/useAuth";
+import { mediaUrl } from "../../Services/api";
 import "./Navbar.css";
 import Logo1 from "../../Images/Logo1.png";
 
@@ -61,9 +62,9 @@ export default function Navbar() {
           <>
             <div className="navbar-user-info">
               <div className="navbar-user-avatar">
-                {user.name
-                  ?.charAt(0)
-                  .toUpperCase()}
+                {isProfessor && user.imagen_url
+                  ? <img src={mediaUrl(user.imagen_url)} alt="" />
+                  : user.name?.charAt(0).toUpperCase()}
               </div>
 
               <span>{user.name}</span>

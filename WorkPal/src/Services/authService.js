@@ -2,13 +2,25 @@ import api, { apiError } from "./api";
 
 export const registerUser = async (userData) => {
   try {
-    const response = await api.post("/auth/register", {
+    const account = {
       username: userData.email,
       password: userData.password,
       role: userData.role,
       name: userData.name,
       last_name: userData.lastName,
-    });
+    };
+    let response;
+    if (userData.role === "profesor" && userData.image) {
+      const form = new FormData();
+      form.append("username", account.username);
+      form.append("password", account.password);
+      form.append("name", account.name);
+      form.append("last_name", account.last_name);
+      form.append("imagen", userData.image);
+      response = await api.post("/auth/register-profesor", form);
+    } else {
+      response = await api.post("/auth/register", account);
+    }
     return {
       success: true,
       user: response.data,
