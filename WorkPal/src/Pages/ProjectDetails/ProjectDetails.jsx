@@ -2,17 +2,17 @@ import { apiError, mediaUrl } from "../../Services/api";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import Navbar from "../../Components/Navbar/Navbar";
-import Comment from "../../Components/Comment/Comment";
-import { 
-  getProjectById, 
-  applyToProject, 
-  getProjectCollaborators, 
+import ProjectComments from "../../Components/Comment/ProjectComments";
+import {
+  getProjectById,
+  applyToProject,
+  getProjectCollaborators,
   getTasks,
   getSubscribedProjects,
   subscribeToProject,
-  createProjectTask, 
+  createProjectTask,
   updateTaskStatus,
-  leaveProject,
+  leaveProject
 } from "../../Services/projectService";
 import { useAuth } from "../../Context/useAuth";
 import "./ProjectDetails.css";
@@ -30,9 +30,6 @@ function ProjectProfile({ id }) {
   const [collaborators, setCollaborators] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isColab, setIsColab] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [subscribed, setSubscribed] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
   const [error, setError] = useState("");
@@ -51,67 +48,11 @@ function ProjectProfile({ id }) {
     title: "",
     description: "",
     end_date: "",
-    assigned_to: "",
-    comments: "",
+    assigned_to: ""
   });
 
   useEffect(() => {
     let active = true;
-
-    getProjectById(id)
-      .then(async (projData) => {
-        if (!active) return;
-
-        setProject(projData);
-        if (projData) {
-          const admin =
-            user &&
-            projData.owner_id &&
-            Number(projData.owner_id) === Number(user.id);
-          setIsAdmin(!!admin);
-
-          try {
-            const [colabs, projectTasks] = await Promise.all([
-              getProjectCollaborators(id),
-              getTasks(id),
-            ]);
-
-            if (!active) return;
-            setCollaborators(colabs || []);
-            setTasks(projectTasks || []);
-
-            const colab =
-              user &&
-              colabs &&
-              colabs.some(
-                (c) => c.alumno_id && Number(c.alumno_id) === Number(user.id),
-              );
-            setIsColab(!!colab);
-          } catch (err) {
-            console.error("Error fetching project sub-data:", err);
-          }
-        } else {
-          setIsAdmin(false);
-          setIsColab(false);
-          setCollaborators([]);
-          setTasks([]);
-        }
-
-        if (active) setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Error fetching project details:", err);
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [id, user, refreshKey]);
-
-  const refreshProjectData = () => {
-    setLoading(true);
-    setRefreshKey((key) => key + 1);
     async function load() {
       try {
         const [details, members, subscriptions] = await Promise.all([
@@ -181,17 +122,6 @@ function ProjectProfile({ id }) {
     );
   }
 
-  //no es seguro que se vaya a usar esta implementacion
-  const showComments = async () => {
-    if (project.comments != null || project.comments != "") {
-      return (
-        <>
-          <Comment comments={project.comments} />
-        </>
-      );
-    }
-  };
-
   const handleApply = async () => {
     const response = await applyToProject(id);
     alert(response.message);
@@ -205,18 +135,11 @@ function ProjectProfile({ id }) {
     }
     const res = await createProjectTask(id, {
       ...taskData,
-      end_date: new Date(taskData.end_date).toISOString(),
+      end_date: new Date(taskData.end_date).toISOString()
     });
     if (res.success) {
       alert("Tarea creada");
       setShowTaskForm(false);
-      setTaskData({
-        title: "",
-        description: "",
-        end_date: "",
-        assigned_to: "",
-      });
-      refreshProjectData();
       setTaskData({ title: "", description: "", end_date: "", assigned_to: "" });
       await refreshTasks();
     } else {
@@ -227,18 +150,13 @@ function ProjectProfile({ id }) {
   const handleStatusChange = async (taskId, newStatus) => {
     if (newStatus === "") return;
 
-    const confirmMsg =
-      "Solo una vez se podrá seleccionar esta opción y una vez confirmada se mantendrá en ese estado hasta que lo hayas puesto como Completada. ¿Deseas continuar?";
-    if (
-      !isAdmin &&
-      (newStatus === "En Proceso" || newStatus === "Completada")
-    ) {
+    const confirmMsg = "Solo una vez se podrá seleccionar esta opción y una vez confirmada se mantendrá en ese estado hasta que lo hayas puesto como Completada. ¿Deseas continuar?";
+    if (!isAdmin && (newStatus === "En Proceso" || newStatus === "Completada")) {
       if (!window.confirm(confirmMsg)) return;
     }
 
     const res = await updateTaskStatus(taskId, newStatus);
     if (res.success) {
-      refreshProjectData();
       await refreshTasks();
     } else {
       alert(res.message);
@@ -258,9 +176,7 @@ function ProjectProfile({ id }) {
       if (Number(task.assigned_to) === Number(user.id)) {
         return options.filter((_, idx) => idx >= currentIdx);
       } else {
-        return task.status === "Completada"
-          ? ["Completada", "Confirmada"]
-          : [task.status];
+        return task.status === "Completada" ? ["Completada", "Confirmada"] : [task.status];
       }
     } else {
       // Collaborator
@@ -271,10 +187,8 @@ function ProjectProfile({ id }) {
   };
 
   const getImageUrl = (path) => {
-    if (!path)
-      return "https://images.unsplash.com/photo-1498050108023-c5249f4df085";
-    if (path.startsWith("http")) return path;
-    return `http://localhost:8000${path}`;
+    if (!path) return "https://images.unsplash.com/photo-1498050108023-c5249f4df085";
+    return mediaUrl(path);
   };
 
   return (
@@ -304,15 +218,6 @@ function ProjectProfile({ id }) {
             <p>{project.description}</p>
           </div>
 
-          <div className="project-comments-section">
-            {project.comments?.trim() && (
-              <div className="project-comments-container">
-                <h3>Comentarios del Proyecto</h3>
-                <Comment comments={project.comments} />
-              </div>
-            )}
-          </div>
-
           <div className="project-side-panel">
             <div className="side-card">
               <h3>Estado</h3>
@@ -321,37 +226,26 @@ function ProjectProfile({ id }) {
 
             <div className="side-card">
               <h3>Fecha de Finalización</h3>
-              <p>
-                {project.end
-                  ? new Date(project.end).toLocaleDateString()
-                  : "No definida"}
-              </p>
+              <p>{project.end ? new Date(project.end).toLocaleDateString() : "No definida"}</p>
             </div>
 
             {isColab && (
-              <button
-                className="leave-project-btn"
-                onClick={handleLeaveProject}
-              >
+              <button className="leave-project-btn" onClick={handleLeaveProject}>
                 Abandonar Proyecto
               </button>
             )}
           </div>
         </div>
 
+        <ProjectComments projectId={id} canComment={isProfessor} />
+
         {/* SKILLS */}
         <div className="skills-section">
           <h2>Habilidades Requeridas</h2>
           <div className="skills-container">
-            {project.skill ? (
-              project.skill.split(",").map((skill) => (
-                <span className="skill-tag" key={skill}>
-                  {skill.trim()}
-                </span>
-              ))
-            ) : (
-              <span>No especificadas</span>
-            )}
+            {project.skill ? project.skill.split(",").map((skill) => (
+              <span className="skill-tag" key={skill}>{skill.trim()}</span>
+            )) : <span>No especificadas</span>}
           </div>
         </div>
 
@@ -363,11 +257,7 @@ function ProjectProfile({ id }) {
               <div className="member-card" key={member.alumno_id}>
                 <div className="member-avatar">
                   {member.imagen_url ? (
-                    <img
-                      src={getImageUrl(member.imagen_url)}
-                      alt={member.alumno_name}
-                      className="member-photo"
-                    />
+                    <img src={getImageUrl(member.imagen_url)} alt={member.alumno_name} className="member-photo" />
                   ) : (
                     member.alumno_name?.charAt(0).toUpperCase()
                   )}
@@ -386,10 +276,7 @@ function ProjectProfile({ id }) {
             <div className="tasks-header">
               <h2>Tareas del Proyecto</h2>
               {isAdmin && (
-                <button
-                  className="add-task-btn"
-                  onClick={() => setShowTaskForm(!showTaskForm)}
-                >
+                <button className="add-task-btn" onClick={() => setShowTaskForm(!showTaskForm)}>
                   {showTaskForm ? "Cancelar" : "Crear Tarea"}
                 </button>
               )}
@@ -401,17 +288,13 @@ function ProjectProfile({ id }) {
                   type="text"
                   placeholder="Título"
                   value={taskData.title}
-                  onChange={(e) =>
-                    setTaskData({ ...taskData, title: e.target.value })
-                  }
+                  onChange={e => setTaskData({...taskData, title: e.target.value})}
                   required
                 />
                 <textarea
                   placeholder="Descripción"
                   value={taskData.description}
-                  onChange={(e) =>
-                    setTaskData({ ...taskData, description: e.target.value })
-                  }
+                  onChange={e => setTaskData({...taskData, description: e.target.value})}
                   required
                 />
                 <div className="form-group">
@@ -419,9 +302,7 @@ function ProjectProfile({ id }) {
                   <input
                     type="date"
                     value={taskData.end_date}
-                    onChange={(e) =>
-                      setTaskData({ ...taskData, end_date: e.target.value })
-                    }
+                    onChange={e => setTaskData({...taskData, end_date: e.target.value})}
                     required
                   />
                 </div>
@@ -429,59 +310,40 @@ function ProjectProfile({ id }) {
                   <label>Asignar a:</label>
                   <select
                     value={taskData.assigned_to}
-                    onChange={(e) =>
-                      setTaskData({ ...taskData, assigned_to: e.target.value })
-                    }
+                    onChange={e => setTaskData({...taskData, assigned_to: e.target.value})}
                     required
                   >
                     <option value="">Selecciona un colaborador</option>
                     <option value={user.id}>Yo (Administrador)</option>
-                    {collaborators.map((c) => (
-                      <option key={c.alumno_id} value={c.alumno_id}>
-                        {c.alumno_name}
-                      </option>
+                    {collaborators.map(c => (
+                      <option key={c.alumno_id} value={c.alumno_id}>{c.alumno_name}</option>
                     ))}
                   </select>
                 </div>
-                <button type="submit" className="submit-task-btn">
-                  Guardar Tarea
-                </button>
+                <button type="submit" className="submit-task-btn">Guardar Tarea</button>
               </form>
             )}
 
             <div className="tasks-list">
-              {tasks.length === 0 ? (
-                <p>No hay tareas asignadas.</p>
-              ) : (
-                tasks.map((task) => (
-                  <div
-                    key={task.id}
-                    className={`task-card status-${task.status.toLowerCase().replace(" ", "-")}`}
-                  >
+              {taskError ? <p role="alert">{taskError}</p> : tasks.length === 0 ? <p>No hay tareas asignadas.</p> : (
+                tasks.map(task => (
+                  <div key={task.id} className={`task-card status-${task.status.toLowerCase().replace(" ", "-")}`}>
                     <div className="task-info">
                       <h3>{task.title}</h3>
                       <p>{task.description}</p>
-                      <span className="task-meta">
-                        Para: {task.responsable_name}
-                      </span>
-                      <span className="task-meta">
-                        Vence: {new Date(task.end_date).toLocaleDateString()}
-                      </span>
+                      <span className="task-meta">Para: {task.responsable_name}</span>
+                      <span className="task-meta">Vence: {new Date(task.end_date).toLocaleDateString()}</span>
                     </div>
                     <div className="task-status-control">
                       {isProfessor ? <span>Estado: {task.status}</span> : <>
                       <label>Estado:</label>
                       <select
                         value={task.status}
-                        onChange={(e) =>
-                          handleStatusChange(task.id, e.target.value)
-                        }
+                        onChange={(e) => handleStatusChange(task.id, e.target.value)}
                         disabled={task.status === "Confirmada" && !isAdmin}
                       >
-                        {getStatusOptions(task).map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
+                        {getStatusOptions(task).map(opt => (
+                          <option key={opt} value={opt}>{opt}</option>
                         ))}
                       </select>
                       </>}

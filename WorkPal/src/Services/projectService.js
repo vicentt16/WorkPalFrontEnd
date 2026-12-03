@@ -44,6 +44,16 @@ export const subscribeToProject = async (projectId) => {
   await api.put(`/proyectos/${projectId}/suscripcion`);
 };
 
+export const getProjectComments = async (projectId, signal) => {
+  const { data } = await api.get(`/proyectos/${projectId}/comentarios`, { signal });
+  return data;
+};
+
+export const createProjectComment = async (projectId, contenido) => {
+  const { data } = await api.post(`/proyectos/${projectId}/comentarios`, { contenido });
+  return data;
+};
+
 export const getProjectById = async (projectId, throwOnError = false) => {
   try {
     const response = await api.get(`/proyectos/${projectId}`);
