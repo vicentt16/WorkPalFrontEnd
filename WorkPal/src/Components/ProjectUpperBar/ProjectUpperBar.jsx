@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { useInstitutionalTheme } from "../Context/InstitutionalThemeContext";
+import { useInstitutionalTheme } from "../../Context/InstitutionalThemeContext";
 import logoWorkPal from "/src/Images/logoWorkPal.png";
 import searchIcon from "/src/Images/searchIcon.png";
 import createIcon from "/src/Images/createIcon.png";
