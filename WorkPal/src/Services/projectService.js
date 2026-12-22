@@ -77,7 +77,6 @@ export const searchProjects = async (searchText) => {
       );
     }
 
-    // Category filtering can be added here if the backend supports it or filter locally
     return projects;
   } catch (error) {
     console.error("Error searching projects:", error);

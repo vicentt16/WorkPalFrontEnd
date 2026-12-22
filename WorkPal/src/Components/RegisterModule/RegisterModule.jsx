@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AddImage } from "../../Modules/addImage";
+import { AddImage } from "../addImage/addImage";
 import { HabilitiesModule } from "../HabilitiesModule/HabilitiesModule";
-import { ProjectUpperBar } from "../../Modules/ProjectUpperBar/ProjectUpperBar";
-import { HabilitiesPopUp } from "../../Modules/HabilitiesPopUp";
+import { ProjectUpperBar } from "../ProjectUpperBar/ProjectUpperBar";
+import { HabilitiesPopUp } from "../HabilitiesPopUp/HabilitiesPopUp";
 import { createProject } from "../../Services/projectService";
 import "./RegisterModule.css";
 

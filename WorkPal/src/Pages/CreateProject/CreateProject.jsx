@@ -225,7 +225,7 @@ export default function CreateProject() {
                 URL de Imagen (Opcional)
               </label>
 
-              <input
+              <input   
                 type="text"
                 name="image"
                 placeholder="https://..."
